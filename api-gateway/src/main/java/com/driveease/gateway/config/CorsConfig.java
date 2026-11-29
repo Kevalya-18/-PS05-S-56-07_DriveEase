@@ -14,29 +14,34 @@ public class CorsConfig {
     @Bean
     public CorsWebFilter corsWebFilter() {
 
-        CorsConfiguration config =
-                new CorsConfiguration();
+        CorsConfiguration config = new CorsConfiguration();
 
+        // Frontend origin
         config.setAllowedOrigins(
                 List.of("http://localhost:5173")
         );
 
+        // Allowed HTTP methods
         config.setAllowedMethods(
                 List.of(
                         "GET",
                         "POST",
                         "PUT",
                         "DELETE",
-                        "OPTIONS"
+                        "OPTIONS",
+                        "PATCH"
                 )
         );
 
+        // Allowed request headers
         config.setAllowedHeaders(
                 List.of("*")
         );
 
+        // Allow credentials
         config.setAllowCredentials(true);
 
+        // CORS configuration for all paths
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 

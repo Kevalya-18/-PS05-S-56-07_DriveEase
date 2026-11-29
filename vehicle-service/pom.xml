@@ -12,7 +12,7 @@
 	<artifactId>vehicle-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>vehicle-service</name>
-	<description>DriveEase API Gateway</description>
+	<description>DriveEase Vehicle Service</description>
 	<url/>
 	<licenses>
 		<license/>

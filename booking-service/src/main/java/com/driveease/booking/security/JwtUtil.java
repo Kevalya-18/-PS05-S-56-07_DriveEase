@@ -17,8 +17,7 @@ public class JwtUtil {
 
     private final SecretKey key;
 
-    public JwtUtil(
-            @Value("${jwt.secret}") String secret) {
+    public JwtUtil(@Value("${jwt.secret}") String secret) {
 
         this.key = Keys.hmacShaKeyFor(
                 secret.getBytes(StandardCharsets.UTF_8)
@@ -36,9 +35,8 @@ public class JwtUtil {
 
     public Long extractUserId(String token) {
 
-        Number userId =
-                extractAllClaims(token)
-                        .get("userId", Number.class);
+        Number userId = extractAllClaims(token)
+                .get("userId", Number.class);
 
         if (userId == null) {
             return null;
@@ -49,8 +47,7 @@ public class JwtUtil {
 
     public String extractEmail(String token) {
 
-        return extractAllClaims(token)
-                .getSubject();
+        return extractAllClaims(token).getSubject();
     }
 
     public String extractRole(String token) {
@@ -62,15 +59,13 @@ public class JwtUtil {
     public boolean isTokenValid(String token) {
 
         try {
+            Claims claims = extractAllClaims(token);
 
-            Claims claims =
-                    extractAllClaims(token);
+            Date expiration = claims.getExpiration();
 
-            return claims.getExpiration()
-                    .after(new Date());
+            return expiration != null && expiration.after(new Date());
 
         } catch (Exception e) {
-
             return false;
         }
     }

@@ -1,5 +1,6 @@
 package com.driveease.vehicle.security;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
@@ -13,23 +14,26 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtUtil {
 
+    // MUST be exactly the same secret used by user-service
     private static final String SECRET =
             "DriveEaseSuperSecretKeyForJWT2026VeryLongKey123456789";
 
-    private static final long EXPIRATION_TIME =
-            1000 * 60 * 60; // 1 hour
-
     private final SecretKey key =
-            Keys.hmacShaKeyFor(SECRET.getBytes());
+            Keys.hmacShaKeyFor(
+                    SECRET.getBytes(StandardCharsets.UTF_8)
+            );
 
-    // Extract email from JWT
+    // Extract email
     public String extractEmail(String token) {
+
         return extractAllClaims(token).getSubject();
     }
 
-    // Extract user ID from JWT
+    // Extract user ID
     public Long extractUserId(String token) {
-        Number userId = extractAllClaims(token).get("userId", Number.class);
+
+        Number userId = extractAllClaims(token)
+                .get("userId", Number.class);
 
         if (userId == null) {
             return null;
@@ -38,12 +42,14 @@ public class JwtUtil {
         return userId.longValue();
     }
 
-    // Extract role from JWT
+    // Extract role
     public String extractRole(String token) {
-        return extractAllClaims(token).get("role", String.class);
+
+        return extractAllClaims(token)
+                .get("role", String.class);
     }
 
-    // Extract all claims
+    // Extract all JWT claims
     public Claims extractAllClaims(String token) {
 
         return Jwts.parser()
@@ -53,15 +59,20 @@ public class JwtUtil {
                 .getPayload();
     }
 
-    // Validate JWT
+    // Validate token
     public boolean isTokenValid(String token) {
 
         try {
+
             Claims claims = extractAllClaims(token);
 
-            return claims.getExpiration().after(new Date());
+            Date expiration = claims.getExpiration();
+
+            return expiration != null &&
+                    expiration.after(new Date());
 
         } catch (Exception e) {
+
             return false;
         }
     }

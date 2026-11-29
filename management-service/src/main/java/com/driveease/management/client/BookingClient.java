@@ -23,6 +23,12 @@ public class BookingClient {
     public List<BookingResponse> getAllBookings(
             String authorizationHeader) {
 
+        if (authorizationHeader == null ||
+                !authorizationHeader.startsWith("Bearer ")) {
+
+            return Collections.emptyList();
+        }
+
         try {
 
             BookingResponse[] bookings =
@@ -43,6 +49,11 @@ public class BookingClient {
             return Arrays.asList(bookings);
 
         } catch (RestClientException e) {
+
+            System.out.println(
+                    "Booking Service error: "
+                    + e.getMessage()
+            );
 
             return Collections.emptyList();
         }

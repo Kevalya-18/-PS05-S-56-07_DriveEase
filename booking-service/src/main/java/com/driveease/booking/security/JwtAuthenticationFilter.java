@@ -1,18 +1,19 @@
 package com.driveease.booking.security;
 
-import java.io.IOException;
-import java.util.Collections;
-
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.io.IOException;
+import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -27,61 +28,74 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain)
-            throws ServletException, IOException {
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-        String authorizationHeader =
-                request.getHeader("Authorization");
+        String authHeader = request.getHeader("Authorization");
 
-        // No Authorization header
-        if (authorizationHeader == null ||
-                !authorizationHeader.startsWith("Bearer ")) {
-
+        // No token: let Spring Security handle the request
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Remove "Bearer "
-        String token =
-                authorizationHeader.substring(7);
+        String token = authHeader.substring(7).trim();
 
         try {
 
-            // Validate JWT
-            if (jwtUtil.isTokenValid(token)) {
-
-                Long userId =
-                        jwtUtil.extractUserId(token);
-
-                String role =
-                        jwtUtil.extractRole(token);
-
-                if (userId != null) {
-
-                    SimpleGrantedAuthority authority =
-                            new SimpleGrantedAuthority(
-                                    "ROLE_" + role
-                            );
-
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    userId.toString(),
-                                    null,
-                                    Collections.singletonList(authority)
-                            );
-
-                    SecurityContextHolder
-                            .getContext()
-                            .setAuthentication(authentication);
-                }
+            if (!jwtUtil.isTokenValid(token)) {
+                rejectRequest(response);
+                return;
             }
+
+            Long userId = jwtUtil.extractUserId(token);
+            String role = jwtUtil.extractRole(token);
+
+            if (userId == null || role == null || role.isBlank()) {
+                rejectRequest(response);
+                return;
+            }
+
+            // Prevent ROLE_ROLE_ADMIN
+            String normalizedRole = role.startsWith("ROLE_")
+                    ? role.substring(5)
+                    : role;
+
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(
+                            userId.toString(),
+                            null,
+                            List.of(
+                                new SimpleGrantedAuthority(
+                                    "ROLE_" + normalizedRole
+                                )
+                            )
+                    );
+
+            SecurityContextHolder.getContext()
+                    .setAuthentication(authentication);
 
         } catch (Exception e) {
 
-            SecurityContextHolder
-                    .clearContext();
+            SecurityContextHolder.clearContext();
+            rejectRequest(response);
+            return;
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void rejectRequest(HttpServletResponse response)
+            throws IOException {
+
+        SecurityContextHolder.clearContext();
+
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        response.getWriter().write(
+                "{\"error\":\"Invalid or expired JWT token\"}"
+        );
     }
 }

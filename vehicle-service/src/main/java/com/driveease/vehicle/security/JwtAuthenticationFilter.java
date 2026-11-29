@@ -1,7 +1,7 @@
 package com.driveease.vehicle.security;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,6 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authorizationHeader =
                 request.getHeader("Authorization");
 
+        // No token was provided
         if (authorizationHeader == null ||
                 !authorizationHeader.startsWith("Bearer ")) {
 
@@ -40,58 +41,92 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authorizationHeader.substring(7);
+        // Remove Bearer prefix
+        String token = authorizationHeader.substring(7).trim();
 
         try {
 
-            if (jwtUtil.isTokenValid(token)) {
+            // Validate JWT
+            if (!jwtUtil.isTokenValid(token)) {
 
-                // Extract USER ID from JWT
-                Long userId = jwtUtil.extractUserId(token);
-
-                // Extract ROLE from JWT
-                String role = jwtUtil.extractRole(token);
-
-                if (userId == null || role == null) {
-                    SecurityContextHolder.clearContext();
-                    filterChain.doFilter(request, response);
-                    return;
-                }
-
-                SimpleGrantedAuthority authority =
-                        new SimpleGrantedAuthority(
-                                "ROLE_" + role
-                        );
-
-                /*
-                 * IMPORTANT:
-                 *
-                 * The VehicleController uses:
-                 *
-                 * authentication.getName()
-                 *
-                 * and converts it to Long.
-                 *
-                 * Therefore the principal MUST be
-                 * the numeric userId, not the email.
-                 */
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                String.valueOf(userId),
-                                null,
-                                Collections.singletonList(authority)
-                        );
-
-                SecurityContextHolder
-                        .getContext()
-                        .setAuthentication(authentication);
+                rejectRequest(response);
+                return;
             }
+
+            // Extract user information
+            Long userId = jwtUtil.extractUserId(token);
+
+            String role = jwtUtil.extractRole(token);
+
+            // Check JWT claims
+            if (userId == null ||
+                    role == null ||
+                    role.isBlank()) {
+
+                rejectRequest(response);
+                return;
+            }
+
+            // Normalize role
+            // ADMIN -> ROLE_ADMIN
+            // ROLE_ADMIN -> ROLE_ADMIN
+            String normalizedRole = role.trim().toUpperCase();
+
+            if (normalizedRole.startsWith("ROLE_")) {
+
+                normalizedRole =
+                        normalizedRole.substring(5);
+            }
+
+            // Create Spring Security authority
+            SimpleGrantedAuthority authority =
+                    new SimpleGrantedAuthority(
+                            "ROLE_" + normalizedRole
+                    );
+
+            // Create authenticated user
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(
+                            String.valueOf(userId),
+                            null,
+                            List.of(authority)
+                    );
+
+            // Store authentication
+            SecurityContextHolder
+                    .getContext()
+                    .setAuthentication(authentication);
 
         } catch (Exception e) {
 
             SecurityContextHolder.clearContext();
+
+            rejectRequest(response);
+
+            return;
         }
 
+        // Continue request
         filterChain.doFilter(request, response);
+    }
+
+    // Return 401 for invalid token
+    private void rejectRequest(
+            HttpServletResponse response)
+            throws IOException {
+
+        SecurityContextHolder.clearContext();
+
+        response.setStatus(
+                HttpServletResponse.SC_UNAUTHORIZED
+        );
+
+        response.setContentType("application/json");
+
+        response.setCharacterEncoding("UTF-8");
+
+        response.getWriter().write(
+                "{\"error\":\"Invalid or expired JWT token\"}"
+        );
     }
 }

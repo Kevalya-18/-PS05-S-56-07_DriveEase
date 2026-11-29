@@ -1,12 +1,8 @@
 package com.driveease.booking.entity;
 
+import jakarta.persistence.*;
 import java.time.LocalDate;
-
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings")
@@ -16,46 +12,48 @@ public class Booking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Common booking details
     private Long userId;
-
     private Long vehicleId;
+    private Long driverId;
+    private String status;
+    private LocalDateTime bookingTime;
 
+    // Rental booking details
     private LocalDate startDate;
-
     private LocalDate endDate;
-
     private double totalAmount;
 
-    private String status;
+    // Trip booking details
+    private String source;
+    private String destination;
+    private double distanceKm;
+    private int passengers;
+    private double tripCost;
 
-    // Default constructor
+    // Tracking details
+    private double currentLatitude;
+    private double currentLongitude;
+
     public Booking() {
     }
 
-    // Parameterized constructor
-    public Booking(Long userId,
-                   Long vehicleId,
-                   LocalDate startDate,
-                   LocalDate endDate,
-                   double totalAmount,
-                   String status) {
+    @PrePersist
+    public void prePersist() {
 
-        this.userId = userId;
-        this.vehicleId = vehicleId;
-        this.startDate = startDate;
-        this.endDate = endDate;
-        this.totalAmount = totalAmount;
-        this.status = status;
+        if (bookingTime == null) {
+            bookingTime = LocalDateTime.now();
+        }
+
+        if (status == null) {
+            status = "BOOKED";
+        }
     }
 
-    // Getters and Setters
+    // Getters and setters
 
     public Long getId() {
         return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
     }
 
     public Long getUserId() {
@@ -72,6 +70,26 @@ public class Booking {
 
     public void setVehicleId(Long vehicleId) {
         this.vehicleId = vehicleId;
+    }
+
+    public Long getDriverId() {
+        return driverId;
+    }
+
+    public void setDriverId(Long driverId) {
+        this.driverId = driverId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getBookingTime() {
+        return bookingTime;
     }
 
     public LocalDate getStartDate() {
@@ -98,11 +116,59 @@ public class Booking {
         this.totalAmount = totalAmount;
     }
 
-    public String getStatus() {
-        return status;
+    public String getSource() {
+        return source;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getDestination() {
+        return destination;
+    }
+
+    public void setDestination(String destination) {
+        this.destination = destination;
+    }
+
+    public double getDistanceKm() {
+        return distanceKm;
+    }
+
+    public void setDistanceKm(double distanceKm) {
+        this.distanceKm = distanceKm;
+    }
+
+    public int getPassengers() {
+        return passengers;
+    }
+
+    public void setPassengers(int passengers) {
+        this.passengers = passengers;
+    }
+
+    public double getTripCost() {
+        return tripCost;
+    }
+
+    public void setTripCost(double tripCost) {
+        this.tripCost = tripCost;
+    }
+
+    public double getCurrentLatitude() {
+        return currentLatitude;
+    }
+
+    public void setCurrentLatitude(double currentLatitude) {
+        this.currentLatitude = currentLatitude;
+    }
+
+    public double getCurrentLongitude() {
+        return currentLongitude;
+    }
+
+    public void setCurrentLongitude(double currentLongitude) {
+        this.currentLongitude = currentLongitude;
     }
 }

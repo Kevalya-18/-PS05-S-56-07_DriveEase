@@ -22,11 +22,15 @@ public class Vehicle {
     private boolean available;
     private Long userId;
 
+    // NEW FIELDS FOR TRIP BOOKING
+    private int capacity;
+    private Long driverId;
+
     // Default constructor
     public Vehicle() {
     }
 
-    // Parameterized constructor
+    // Existing parameterized constructor
     public Vehicle(String vehicleNumber, String brand, String model,
                    String type, double pricePerDay, boolean available,
                    Long userId) {
@@ -104,5 +108,25 @@ public class Vehicle {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    // NEW CAPACITY GETTER AND SETTER
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
+
+    // NEW DRIVER ID GETTER AND SETTER
+
+    public Long getDriverId() {
+        return driverId;
+    }
+
+    public void setDriverId(Long driverId) {
+        this.driverId = driverId;
     }
 }

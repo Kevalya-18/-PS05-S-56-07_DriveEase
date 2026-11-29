@@ -3,6 +3,7 @@ package com.driveease.management.service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 
 import org.springframework.stereotype.Service;
 
@@ -29,166 +30,130 @@ public class ManagementService {
             VehicleClient vehicleClient,
             BookingClient bookingClient) {
 
-        this.adminActionRepository =
-                adminActionRepository;
-
+        this.adminActionRepository = adminActionRepository;
         this.userClient = userClient;
         this.vehicleClient = vehicleClient;
         this.bookingClient = bookingClient;
     }
 
+    // RECORD ADMIN ACTION
     public AdminAction recordAction(
             Long adminId,
             String action,
             String targetType,
             Long targetId) {
 
-        AdminAction adminAction =
-                new AdminAction(
-                        adminId,
-                        action,
-                        targetType,
-                        targetId
-                );
-
-        return adminActionRepository.save(
-                adminAction
+        AdminAction adminAction = new AdminAction(
+                adminId,
+                action,
+                targetType,
+                targetId
         );
+
+        return adminActionRepository.save(adminAction);
     }
 
+    // GET ALL ADMIN ACTIONS
     public List<AdminAction> getAllActions() {
-
         return adminActionRepository.findAll();
     }
 
-    public List<AdminAction> getActionsByAdmin(
-            Long adminId) {
-
-        return adminActionRepository
-                .findByAdminId(adminId);
+    // GET ACTIONS BY ADMIN
+    public List<AdminAction> getActionsByAdmin(Long adminId) {
+        return adminActionRepository.findByAdminId(adminId);
     }
 
+    // GET ALL USERS
     public List<UserResponse> getAllUsers(
             String authorizationHeader) {
 
-        return userClient.getAllUsers(
-                authorizationHeader
-        );
+        List<UserResponse> users =
+                userClient.getAllUsers(authorizationHeader);
+
+        return users != null ? users : Collections.emptyList();
     }
 
+    // GET ALL VEHICLES
     public List<VehicleResponse> getAllVehicles(
             String authorizationHeader) {
 
-        return vehicleClient.getAllVehicles(
-                authorizationHeader
-        );
+        List<VehicleResponse> vehicles =
+                vehicleClient.getAllVehicles(authorizationHeader);
+
+        return vehicles != null ? vehicles : Collections.emptyList();
     }
 
+    // GET ALL BOOKINGS
     public List<BookingResponse> getAllBookings(
             String authorizationHeader) {
 
-        return bookingClient.getAllBookings(
-                authorizationHeader
-        );
+        List<BookingResponse> bookings =
+                bookingClient.getAllBookings(authorizationHeader);
+
+        return bookings != null ? bookings : Collections.emptyList();
     }
 
+    // DASHBOARD STATISTICS
     public Map<String, Object> getDashboardStatistics(
             String authorizationHeader) {
 
         List<UserResponse> users =
-                userClient.getAllUsers(
-                        authorizationHeader
-                );
+                getAllUsers(authorizationHeader);
 
         List<VehicleResponse> vehicles =
-                vehicleClient.getAllVehicles(
-                        authorizationHeader
-                );
+                getAllVehicles(authorizationHeader);
 
         List<BookingResponse> bookings =
-                bookingClient.getAllBookings(
-                        authorizationHeader
-                );
+                getAllBookings(authorizationHeader);
 
-        long pendingBookings =
-                bookings.stream()
-                        .filter(b ->
-                                "PENDING".equals(
-                                        b.getStatus()
-                                ))
-                        .count();
+        long pendingBookings = bookings.stream()
+                .filter(b -> "PENDING".equals(b.getStatus()))
+                .count();
 
-        long confirmedBookings =
-                bookings.stream()
-                        .filter(b ->
-                                "CONFIRMED".equals(
-                                        b.getStatus()
-                                ))
-                        .count();
+        long confirmedBookings = bookings.stream()
+                .filter(b -> "CONFIRMED".equals(b.getStatus()))
+                .count();
 
-        long rejectedBookings =
-                bookings.stream()
-                        .filter(b ->
-                                "REJECTED".equals(
-                                        b.getStatus()
-                                ))
-                        .count();
+        long rejectedBookings = bookings.stream()
+                .filter(b -> "REJECTED".equals(b.getStatus()))
+                .count();
 
-        long cancelledBookings =
-                bookings.stream()
-                        .filter(b ->
-                                "CANCELLED".equals(
-                                        b.getStatus()
-                                ))
-                        .count();
+        long cancelledBookings = bookings.stream()
+                .filter(b -> "CANCELLED".equals(b.getStatus()))
+                .count();
 
-        long availableVehicles =
-                vehicles.stream()
-                        .filter(VehicleResponse::isAvailable)
-                        .count();
+        long assignedTrips = bookings.stream()
+                .filter(b -> "ASSIGNED".equals(b.getStatus()))
+                .count();
 
-        Map<String, Object> statistics =
-                new HashMap<>();
+        long ongoingTrips = bookings.stream()
+                .filter(b -> "IN_PROGRESS".equals(b.getStatus()))
+                .count();
 
-        statistics.put(
-                "totalUsers",
-                users.size()
-        );
+        long completedTrips = bookings.stream()
+                .filter(b -> "COMPLETED".equals(b.getStatus()))
+                .count();
 
-        statistics.put(
-                "totalVehicles",
-                vehicles.size()
-        );
+        long availableVehicles = vehicles.stream()
+                .filter(VehicleResponse::isAvailable)
+                .count();
 
-        statistics.put(
-                "availableVehicles",
-                availableVehicles
-        );
+        Map<String, Object> statistics = new HashMap<>();
 
-        statistics.put(
-                "totalBookings",
-                bookings.size()
-        );
+        statistics.put("totalUsers", users.size());
+        statistics.put("totalVehicles", vehicles.size());
+        statistics.put("availableVehicles", availableVehicles);
 
-        statistics.put(
-                "pendingBookings",
-                pendingBookings
-        );
+        statistics.put("totalBookings", bookings.size());
 
-        statistics.put(
-                "confirmedBookings",
-                confirmedBookings
-        );
+        statistics.put("pendingBookings", pendingBookings);
+        statistics.put("confirmedBookings", confirmedBookings);
+        statistics.put("rejectedBookings", rejectedBookings);
+        statistics.put("cancelledBookings", cancelledBookings);
 
-        statistics.put(
-                "rejectedBookings",
-                rejectedBookings
-        );
-
-        statistics.put(
-                "cancelledBookings",
-                cancelledBookings
-        );
+        statistics.put("assignedTrips", assignedTrips);
+        statistics.put("ongoingTrips", ongoingTrips);
+        statistics.put("completedTrips", completedTrips);
 
         return statistics;
     }

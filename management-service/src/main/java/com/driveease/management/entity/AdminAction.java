@@ -1,7 +1,6 @@
 package com.driveease.management.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -35,7 +34,13 @@ public class AdminAction {
         this.action = action;
         this.targetType = targetType;
         this.targetId = targetId;
-        this.createdAt = LocalDateTime.now();
+    }
+
+    @PrePersist
+    public void setCreatedAtBeforeSave() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 
     public Long getId() {

@@ -14,7 +14,6 @@ public class VehicleClient {
     private final RestClient restClient;
 
     public VehicleClient() {
-
         this.restClient = RestClient.builder()
                 .baseUrl("http://localhost:8082")
                 .build();
@@ -22,6 +21,12 @@ public class VehicleClient {
 
     public List<VehicleResponse> getAllVehicles(
             String authorizationHeader) {
+
+        if (authorizationHeader == null ||
+                !authorizationHeader.startsWith("Bearer ")) {
+
+            return Collections.emptyList();
+        }
 
         try {
 
@@ -43,6 +48,11 @@ public class VehicleClient {
             return Arrays.asList(vehicles);
 
         } catch (RestClientException e) {
+
+            System.out.println(
+                    "Vehicle Service error: "
+                    + e.getMessage()
+            );
 
             return Collections.emptyList();
         }
@@ -74,9 +84,7 @@ public class VehicleClient {
             return vehicleNumber;
         }
 
-        public void setVehicleNumber(
-                String vehicleNumber) {
-
+        public void setVehicleNumber(String vehicleNumber) {
             this.vehicleNumber = vehicleNumber;
         }
 
@@ -108,9 +116,7 @@ public class VehicleClient {
             return pricePerDay;
         }
 
-        public void setPricePerDay(
-                double pricePerDay) {
-
+        public void setPricePerDay(double pricePerDay) {
             this.pricePerDay = pricePerDay;
         }
 
