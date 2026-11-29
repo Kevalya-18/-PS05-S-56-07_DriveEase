@@ -1,0 +1,89 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: driveease-postgres
+    environment:
+      POSTGRES_DB: driveease
+      POSTGRES_USER: driveease
+      POSTGRES_PASSWORD: driveease123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: driveease-eureka
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  user-service:
+    build: ./user-service
+    container_name: driveease-user-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+      - eureka-server
+    restart: unless-stopped
+
+  vehicle-service:
+    build: ./vehicle-service
+    container_name: driveease-vehicle-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - eureka-server
+    restart: unless-stopped
+
+  booking-service:
+    build: ./booking-service
+    container_name: driveease-booking-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+      - eureka-server
+      - vehicle-service
+    restart: unless-stopped
+
+  management-service:
+    build: ./management-service
+    container_name: driveease-management-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - postgres
+      - eureka-server
+      - booking-service
+      - vehicle-service
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: driveease-api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - user-service
+      - vehicle-service
+      - booking-service
+      - management-service
+    restart: unless-stopped
+
+  load-balancer:
+    build: ./load-balancer
+    container_name: driveease-load-balancer
+    ports:
+      - "8085:8085"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
